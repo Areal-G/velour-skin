@@ -7,7 +7,7 @@ import { RelatedProducts } from "@/app/components/products/RelatedProducts";
 import { CONCERN_LABELS, SKIN_TYPE_LABELS } from "@/app/components/products/filter-options";
 import { Breadcrumbs } from "@/app/components/ui/Breadcrumbs";
 import { Rating } from "@/app/components/ui/Rating";
-import { getCategory, getPopularProductSlugs, getProductBySlug } from "@/app/lib/products";
+import { getCategory, getPopularProductSlugs, getProductBySlug, PRERENDERED_PRODUCTS } from "@/app/lib/products";
 import { buildMetadata, productJsonLd, serializeJsonLd } from "@/app/lib/seo";
 import { formatPrice } from "@/app/lib/currency";
 import { FREE_SHIPPING_THRESHOLD_CENTS } from "@/app/lib/pricing";
@@ -18,7 +18,7 @@ import { FREE_SHIPPING_THRESHOLD_CENTS } from "@/app/lib/pricing";
  * and revalidated in the background thereafter.
  */
 export async function generateStaticParams() {
-  const slugs = await getPopularProductSlugs(48);
+  const slugs = await getPopularProductSlugs(PRERENDERED_PRODUCTS);
   return slugs.map((slug) => ({ slug }));
 }
 

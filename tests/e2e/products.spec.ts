@@ -113,13 +113,16 @@ test.describe("storefront & catalog", () => {
     }
   });
 
-  test("robots.txt and sitemaps cover the whole catalog", async ({ request }) => {
+  test("crawlers are offered the prerendered products only", async ({ request }) => {
     const robots = await (await request.get("/robots.txt")).text();
     expect(robots).toContain("Disallow: /checkout");
-    expect(robots).toContain("/products/sitemap/4.xml");
+    expect(robots).toContain("Disallow: /products/\n");
+    expect(robots).toContain("Disallow: /*?");
+    expect(robots).toContain("Allow: /products/velour-renewal-serum$");
+    expect(robots).not.toContain("/products/sitemap/");
 
-    const sitemap = await (await request.get("/products/sitemap/0.xml")).text();
-    expect(sitemap.match(/<url>/g)).toHaveLength(10_000);
+    const sitemap = await (await request.get("/sitemap.xml")).text();
+    expect(sitemap.match(/<loc>[^<]*\/products\/[^<]+<\/loc>/g)).toHaveLength(48);
   });
 
   test("mobile menu opens as a dialog and closes on Escape", async ({ page, isMobile }) => {

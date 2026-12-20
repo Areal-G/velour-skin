@@ -1,14 +1,16 @@
 import type { MetadataRoute } from "next";
-import { getCategories } from "@/app/lib/products";
+import { getCategories, getPopularProductSlugs, PRERENDERED_PRODUCTS } from "@/app/lib/products";
 import { absoluteUrl } from "@/app/lib/seo";
 
 /**
- * /sitemap.xml — static and category pages.
- * Product URLs live in chunked sitemaps (see `products/sitemap.ts`) so the
- * 50,000+ product catalog stays within search-engine limits per file.
+ * /sitemap.xml — static pages, categories and the prerendered products.
+ * The rest of the sample catalog is left out on purpose (see `robots.ts`).
  */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const categories = await getCategories();
+  const [categories, slugs] = await Promise.all([
+    getCategories(),
+    getPopularProductSlugs(PRERENDERED_PRODUCTS),
+  ]);
 
   return [
     { url: absoluteUrl("/"), changeFrequency: "daily", priority: 1 },
@@ -17,6 +19,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       url: absoluteUrl(`/categories/${c.slug}`),
       changeFrequency: "daily" as const,
       priority: 0.8,
+    })),
+    ...slugs.map((slug) => ({
+      url: absoluteUrl(`/products/${slug}`),
+      changeFrequency: "weekly" as const,
+      priority: 0.7,
     })),
     { url: absoluteUrl("/policies/returns"), changeFrequency: "yearly", priority: 0.3 },
     { url: absoluteUrl("/policies/terms"), changeFrequency: "yearly", priority: 0.2 },

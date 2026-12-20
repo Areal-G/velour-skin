@@ -12,34 +12,40 @@ import type { ProductQuery } from "@/app/types/product";
  * and product pages are prerendered into the static shell and revalidated in
  * the background (ISR). Data can also be invalidated on demand via the
  * `products` tag — see `src/app/api/revalidate/route.ts`.
+ *
+ * The demo's sample catalog only changes with a deploy, so everything keeps the
+ * longest cache life: a page is rendered once, then served from the CDN.
  */
 
 export const PRODUCTS_TAG = "products";
 
+/** How many popular products are prerendered at build time and listed for crawlers. */
+export const PRERENDERED_PRODUCTS = 48;
+
 export async function getProducts(query: ProductQuery) {
   "use cache";
-  cacheLife("hours");
+  cacheLife("max");
   cacheTag(PRODUCTS_TAG);
   return memoryCatalog.listProducts(query);
 }
 
 export async function getProductBySlug(slug: string) {
   "use cache";
-  cacheLife("hours");
+  cacheLife("max");
   cacheTag(PRODUCTS_TAG, `product:${slug}`);
   return memoryCatalog.getProductBySlug(slug);
 }
 
 export async function getFeaturedProducts(limit = 8) {
   "use cache";
-  cacheLife("hours");
+  cacheLife("max");
   cacheTag(PRODUCTS_TAG);
   return memoryCatalog.getFeaturedProducts(limit);
 }
 
 export async function getNewArrivals(limit = 8) {
   "use cache";
-  cacheLife("hours");
+  cacheLife("max");
   cacheTag(PRODUCTS_TAG);
   const result = await memoryCatalog.listProducts({ sort: "newest", page: 1, pageSize: limit, inStock: true });
   return result.items;
@@ -47,7 +53,7 @@ export async function getNewArrivals(limit = 8) {
 
 export async function getRelatedProducts(slug: string, limit = 4) {
   "use cache";
-  cacheLife("hours");
+  cacheLife("max");
   cacheTag(PRODUCTS_TAG);
   const product = await memoryCatalog.getProductBySlug(slug);
   return product ? memoryCatalog.getRelatedProducts(product, limit) : [];
@@ -56,24 +62,10 @@ export async function getRelatedProducts(slug: string, limit = 4) {
 /** Slugs of the most popular products, prerendered at build time. */
 export async function getPopularProductSlugs(limit: number) {
   "use cache";
-  cacheLife("days");
+  cacheLife("max");
   cacheTag(PRODUCTS_TAG);
   const products = await memoryCatalog.getFeaturedProducts(limit);
   return products.map((p) => p.slug);
-}
-
-export async function countProducts() {
-  "use cache";
-  cacheLife("days");
-  cacheTag(PRODUCTS_TAG);
-  return memoryCatalog.countProducts();
-}
-
-export async function getSitemapProducts(offset: number, limit: number) {
-  "use cache";
-  cacheLife("days");
-  cacheTag(PRODUCTS_TAG);
-  return memoryCatalog.listSitemapProducts(offset, limit);
 }
 
 /**

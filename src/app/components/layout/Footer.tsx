@@ -11,7 +11,7 @@ const HELP_LINKS = [
 
 async function CopyrightYear() {
   "use cache";
-  cacheLife("days");
+  cacheLife("max");
   return <>{new Date().getFullYear()}</>;
 }
 

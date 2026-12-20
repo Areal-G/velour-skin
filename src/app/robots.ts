@@ -1,23 +1,34 @@
 import type { MetadataRoute } from "next";
-import { countProducts } from "@/app/lib/products";
+import { getPopularProductSlugs, PRERENDERED_PRODUCTS } from "@/app/lib/products";
 import { absoluteUrl } from "@/app/lib/seo";
 
-const PRODUCTS_PER_SITEMAP = 10_000;
-
+/**
+ * The demo runs on a free hosting plan, and every page that isn't prerendered
+ * costs a server call. Crawlers get the prerendered pages only: not the other
+ * 50,000 sample products, and not the endless filter, sort and page URLs.
+ * Visitors can still open all of them.
+ */
 export default async function robots(): Promise<MetadataRoute.Robots> {
-  const chunks = Math.max(1, Math.ceil((await countProducts()) / PRODUCTS_PER_SITEMAP));
+  const slugs = await getPopularProductSlugs(PRERENDERED_PRODUCTS);
   return {
     rules: [
       {
         userAgent: "*",
-        allow: "/",
-        // Private, transactional and infinite-space URLs.
-        disallow: ["/account", "/cart", "/checkout", "/api/", "/auth/", "/search"],
+        // The longest matching rule wins, so these override the two broad rules below.
+        allow: ["/", "/_next/", ...slugs.map((slug) => `/products/${slug}$`)],
+        disallow: [
+          "/products/",
+          "/*?",
+          // Private, transactional and infinite-space URLs.
+          "/account",
+          "/cart",
+          "/checkout",
+          "/api/",
+          "/auth/",
+          "/search",
+        ],
       },
     ],
-    sitemap: [
-      absoluteUrl("/sitemap.xml"),
-      ...Array.from({ length: chunks }, (_, i) => absoluteUrl(`/products/sitemap/${i}.xml`)),
-    ],
+    sitemap: absoluteUrl("/sitemap.xml"),
   };
 }
